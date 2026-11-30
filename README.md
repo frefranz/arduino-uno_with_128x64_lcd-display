@@ -21,7 +21,7 @@ Der Ordner `src/pipecleaner_srcfiles` bleibt dabei vom Build ausgeschlossen.
 
 Die Konstanten am Anfang von `src/main.cpp` steuern Farben, Schriftposition
 und -größe, Baumgeometrie, Boden und Schnee. Der kompakte 4x7-Pixel-Font
-unterstützt Großbuchstaben, Leerzeichen und `&`. Die zweite Zeile passt bei
+unterstützt Groß- und Kleinbuchstaben, Leerzeichen und `&`. Die zweite Zeile passt bei
 `TEXT_SCALE = 1` in die linke Bildhälfte; bei größeren Werten können Text
 und Baum überlappen.
 
@@ -33,5 +33,10 @@ gleichzeitig an zufälligen Positionen entlang des oberen Randes. Frühere
 Gruppen fallen währenddessen weiter. Anzahl und Abstand der Starts lassen sich
 über `MIN_SNOWFLAKES_PER_START`, `MAX_SNOWFLAKES_PER_START` und
 `SNOW_START_INTERVAL_MS` anpassen. Der Fall bis zum Boden dauert ungefähr
-15 Sekunden. Hinter Schrift, Baum und Kerzen werden Flocken verdeckt; am
-Boden verschwinden sie. Schnee sammelt sich nicht an.
+15 Sekunden. Die Flocken sammeln sich in 3 Pixel breiten Stapeln auf dem
+Boden. Sie werden hinter Schrift, Baum und Kerzen verdeckt. Erreicht ein
+Stapel mindestens die halbe Bildschirmhöhe, hält die Animation an und ein
+Fenster mit „Too much Snow“ und „Restarting“ erscheint acht Sekunden lang.
+Danach beginnt die Szene mit leerem Boden erneut. Die Schwelle
+und die Anzeigedauer sind über `GAME_OVER_HEIGHT` und
+`GAME_OVER_DURATION_MS` einstellbar.
