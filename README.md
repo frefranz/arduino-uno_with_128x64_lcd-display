@@ -28,8 +28,9 @@ und Baum überlappen.
 Die Kerzenbreite, die Höhe des roten Kerzenkörpers und die Flammenhöhe
 lassen sich über `CANDLE_WIDTH`, `CANDLE_HEIGHT` und `FLAME_HEIGHT` einstellen.
 
-Etwa alle 2 Sekunde starten zufällig ein bis vier 3x3-X-Flocken
-gleichzeitig an zufälligen Positionen entlang des oberen Randes. Frühere
+Etwa alle 2 Sekunden starten zufällig ein bis vier 3x3-X-Flocken
+gleichzeitig oberhalb des Displays und erscheinen nach und nach am oberen Rand.
+Ihre Positionen sind zufällig entlang der Bildbreite verteilt. Frühere
 Gruppen fallen währenddessen weiter. Anzahl und Abstand der Starts lassen sich
 über `MIN_SNOWFLAKES_PER_START`, `MAX_SNOWFLAKES_PER_START` und
 `SNOW_START_INTERVAL_MS` anpassen. Der Fall bis zum Boden dauert ungefähr

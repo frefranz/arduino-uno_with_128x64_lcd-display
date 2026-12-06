@@ -51,7 +51,8 @@ constexpr uint8_t SNOW_SLIDE_MIN_DIFFERENCE = 1;
 constexpr uint8_t GAME_OVER_HEIGHT = SCREEN_HEIGHT / 3;
 constexpr uint32_t GAME_OVER_DURATION_MS = 8000;
 constexpr uint8_t SNOW_GROUP_COUNT =
-    ((GROUND_Y + 1) * SNOW_STEP_MS + SNOW_START_INTERVAL_MS - 1) / SNOW_START_INTERVAL_MS;
+    ((GROUND_Y + 1 + SNOWFLAKE_SIZE) * SNOW_STEP_MS + SNOW_START_INTERVAL_MS - 1) /
+    SNOW_START_INTERVAL_MS;
 static_assert(SNOW_SLIDE_MIN_DIFFERENCE > 0, "Snow can only slide to a lower pile");
 static_assert(MIN_SNOWFLAKES_PER_START > 0 &&
                   MIN_SNOWFLAKES_PER_START <= MAX_SNOWFLAKES_PER_START &&
@@ -123,7 +124,7 @@ struct Snowflake {
 struct SnowGroup {
   Snowflake flakes[MAX_SNOWFLAKES_PER_START];
   uint32_t startedAt;
-  uint8_t y;
+  int16_t y;
   uint8_t count;
 };
 
@@ -230,14 +231,14 @@ void drawSnowGroup(const SnowGroup &group, bool visible) {
   }
 }
 
-void markSnowRows(uint8_t *rows, uint8_t top) {
-  for (uint8_t dy = 0; dy < SNOWFLAKE_SIZE && top + dy < SCREEN_HEIGHT; ++dy) {
-    const uint8_t y = top + dy;
-    rows[y / 8] |= 1U << (y % 8);
+void markSnowRows(uint8_t *rows, int16_t top) {
+  for (uint8_t dy = 0; dy < SNOWFLAKE_SIZE; ++dy) {
+    const int16_t y = top + dy;
+    if (y >= 0 && y < SCREEN_HEIGHT) rows[y / 8] |= 1U << (y % 8);
   }
 }
 
-void addSnowRowPixels(uint8_t *pixels, const SnowGroup &group, uint8_t top, uint8_t y,
+void addSnowRowPixels(uint8_t *pixels, const SnowGroup &group, int16_t top, uint8_t y,
                       uint16_t excluded) {
   if (y < top || y - top >= SNOWFLAKE_SIZE) return;
   const uint8_t dy = y - top;
@@ -283,7 +284,7 @@ uint8_t landingColumn(uint8_t column) {
 }
 
 bool updateSnow(uint32_t now) {
-  uint8_t nextY[SNOW_GROUP_COUNT];
+  int16_t nextY[SNOW_GROUP_COUNT];
   uint16_t landed[SNOW_GROUP_COUNT] = {};
   uint8_t oldPiles[SNOW_COLUMN_COUNT];
   uint8_t dirtyRows[(SCREEN_HEIGHT + 7) / 8] = {};
@@ -292,8 +293,10 @@ bool updateSnow(uint32_t now) {
     const SnowGroup &group = snowGroups[i];
     nextY[i] = SCREEN_HEIGHT;
     if (group.count == 0) continue;
-    const uint32_t y = (now - group.startedAt) / SNOW_STEP_MS;
-    if (y < GROUND_Y + 1) nextY[i] = y;
+    const uint32_t steps = (now - group.startedAt) / SNOW_STEP_MS;
+    if (steps < GROUND_Y + 1 + SNOWFLAKE_SIZE) {
+      nextY[i] = static_cast<int16_t>(steps) - SNOWFLAKE_SIZE;
+    }
     if (group.y != nextY[i]) {
       markSnowRows(dirtyRows, group.y);
       markSnowRows(dirtyRows, nextY[i]);
@@ -308,8 +311,8 @@ bool updateSnow(uint32_t now) {
       uint8_t column = group.flakes[j].x / SNOWFLAKE_SIZE;
       const int16_t surface = groundAt(group.flakes[j].x) -
                               snowPiles[column] * SNOWFLAKE_SIZE;
-      const uint32_t targetY = (now - group.startedAt) / SNOW_STEP_MS;
-      if (targetY + SNOWFLAKE_SIZE >= static_cast<uint32_t>(surface)) {
+      const uint32_t steps = (now - group.startedAt) / SNOW_STEP_MS;
+      if (steps >= static_cast<uint32_t>(surface)) {
         landed[i] |= 1U << j;
         markSnowRows(dirtyRows, group.y);
         column = landingColumn(column);
@@ -364,7 +367,7 @@ void startSnowGroup(uint32_t now) {
   SnowGroup &group = snowGroups[nextSnowGroup];
   nextSnowGroup = (nextSnowGroup + 1) % SNOW_GROUP_COUNT;
   group.startedAt = now;
-  group.y = 0;
+  group.y = -SNOWFLAKE_SIZE;
   group.count = random(MIN_SNOWFLAKES_PER_START, MAX_SNOWFLAKES_PER_START + 1);
   for (uint8_t i = 0; i < group.count; ++i) {
     const int16_t left = static_cast<int32_t>(i) * SNOW_COLUMN_COUNT / group.count;
