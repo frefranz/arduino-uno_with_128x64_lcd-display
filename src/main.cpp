@@ -42,15 +42,17 @@ constexpr uint8_t FLAME_HEIGHT = 2;
 
 constexpr uint8_t MIN_SNOWFLAKES_PER_START = 1;
 constexpr uint8_t MAX_SNOWFLAKES_PER_START = 4;
-constexpr uint32_t SNOW_START_INTERVAL_MS = 1000;
-constexpr uint32_t FALL_DURATION_MS = 15000;
+constexpr uint32_t SNOW_START_INTERVAL_MS = 2000;
+constexpr uint32_t FALL_DURATION_MS = 14000;
 constexpr uint32_t SNOW_STEP_MS = FALL_DURATION_MS / GROUND_Y;
 constexpr uint8_t SNOWFLAKE_SIZE = 3;
 constexpr uint8_t SNOW_COLUMN_COUNT = SCREEN_WIDTH / SNOWFLAKE_SIZE;
-constexpr uint8_t GAME_OVER_HEIGHT = SCREEN_HEIGHT / 2;
+constexpr uint8_t SNOW_SLIDE_MIN_DIFFERENCE = 1;
+constexpr uint8_t GAME_OVER_HEIGHT = SCREEN_HEIGHT / 3;
 constexpr uint32_t GAME_OVER_DURATION_MS = 8000;
 constexpr uint8_t SNOW_GROUP_COUNT =
     ((GROUND_Y + 1) * SNOW_STEP_MS + SNOW_START_INTERVAL_MS - 1) / SNOW_START_INTERVAL_MS;
+static_assert(SNOW_SLIDE_MIN_DIFFERENCE > 0, "Snow can only slide to a lower pile");
 static_assert(MIN_SNOWFLAKES_PER_START > 0 &&
                   MIN_SNOWFLAKES_PER_START <= MAX_SNOWFLAKES_PER_START &&
                   MAX_SNOWFLAKES_PER_START <= 16 &&
@@ -264,6 +266,22 @@ void addPileRowPixels(uint8_t *pixels, const uint8_t *piles, uint8_t y) {
   }
 }
 
+uint8_t landingColumn(uint8_t column) {
+  const bool left = column > 0 &&
+      snowPiles[column] >= snowPiles[column - 1] + SNOW_SLIDE_MIN_DIFFERENCE;
+  const bool right = column + 1 < SNOW_COLUMN_COUNT &&
+      snowPiles[column] >= snowPiles[column + 1] + SNOW_SLIDE_MIN_DIFFERENCE;
+  if (left && right) {
+    if (snowPiles[column - 1] == snowPiles[column + 1]) {
+      return random(2) == 0 ? column - 1 : column + 1;
+    }
+    return snowPiles[column - 1] < snowPiles[column + 1] ? column - 1 : column + 1;
+  }
+  if (left) return column - 1;
+  if (right) return column + 1;
+  return column;
+}
+
 bool updateSnow(uint32_t now) {
   uint8_t nextY[SNOW_GROUP_COUNT];
   uint16_t landed[SNOW_GROUP_COUNT] = {};
@@ -287,14 +305,16 @@ bool updateSnow(uint32_t now) {
     const uint8_t i = (nextSnowGroup + n) % SNOW_GROUP_COUNT;
     const SnowGroup &group = snowGroups[i];
     for (uint8_t j = 0; j < group.count; ++j) {
-      const uint8_t column = group.flakes[j].x / SNOWFLAKE_SIZE;
+      uint8_t column = group.flakes[j].x / SNOWFLAKE_SIZE;
       const int16_t surface = groundAt(group.flakes[j].x) -
                               snowPiles[column] * SNOWFLAKE_SIZE;
       const uint32_t targetY = (now - group.startedAt) / SNOW_STEP_MS;
       if (targetY + SNOWFLAKE_SIZE >= static_cast<uint32_t>(surface)) {
         landed[i] |= 1U << j;
         markSnowRows(dirtyRows, group.y);
-        const uint8_t top = surface - SNOWFLAKE_SIZE;
+        column = landingColumn(column);
+        const uint8_t top = groundAt(column * SNOWFLAKE_SIZE) -
+                            (snowPiles[column] + 1) * SNOWFLAKE_SIZE;
         ++snowPiles[column];
         if (snowPiles[column] * SNOWFLAKE_SIZE >= GAME_OVER_HEIGHT) return true;
         markSnowRows(dirtyRows, top);

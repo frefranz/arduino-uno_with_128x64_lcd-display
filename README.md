@@ -28,15 +28,18 @@ und Baum überlappen.
 Die Kerzenbreite, die Höhe des roten Kerzenkörpers und die Flammenhöhe
 lassen sich über `CANDLE_WIDTH`, `CANDLE_HEIGHT` und `FLAME_HEIGHT` einstellen.
 
-Etwa jede Sekunde starten zufällig ein bis vier 3x3-X-Flocken
+Etwa alle 2 Sekunde starten zufällig ein bis vier 3x3-X-Flocken
 gleichzeitig an zufälligen Positionen entlang des oberen Randes. Frühere
 Gruppen fallen währenddessen weiter. Anzahl und Abstand der Starts lassen sich
 über `MIN_SNOWFLAKES_PER_START`, `MAX_SNOWFLAKES_PER_START` und
 `SNOW_START_INTERVAL_MS` anpassen. Der Fall bis zum Boden dauert ungefähr
-15 Sekunden. Die Flocken sammeln sich in 3 Pixel breiten Stapeln auf dem
-Boden. Sie werden hinter Schrift, Baum und Kerzen verdeckt. Erreicht ein
-Stapel mindestens die halbe Bildschirmhöhe, hält die Animation an und ein
-Fenster mit „Too much Snow“ und „Restarting“ erscheint acht Sekunden lang.
+14 Sekunden. Die Flocken sammeln sich in 3 Pixel breiten Stapeln auf dem
+Boden. Sie werden hinter Schrift, Baum und Kerzen verdeckt. Hat ein
+Stapel im Vergleich zum Nachbarn eine größere Höhe, rutscht eine dort
+landende Flocke um eine Spalte zum niedrigeren Nachbarn. Der erforderliche
+Höhenunterschied in Flocken ist mit `SNOW_SLIDE_MIN_DIFFERENCE` einstellbar.
+Erreicht ein Stapel mindestens 1/3 der Bildschirmhöhe, hält die Animation an und
+ein Fenster mit „Too much Snow“ und „Restarting“ erscheint acht Sekunden lang.
 Danach beginnt die Szene mit leerem Boden erneut. Die Schwelle
 und die Anzeigedauer sind über `GAME_OVER_HEIGHT` und
 `GAME_OVER_DURATION_MS` einstellbar.
